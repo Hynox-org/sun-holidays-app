@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/packages", "destination": "/index.html" },
+    { "source": "/package/:id", "destination": "/index.html" },
+    { "source": "/services", "destination": "/index.html" },
+    { "source": "/blogs", "destination": "/index.html" },
+    { "source": "/diary", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" }
+  ]
+}
