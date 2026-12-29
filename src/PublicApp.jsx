@@ -1,5 +1,7 @@
 import React, { useEffect } from "react";
 import { SITE_CONFIG, whatsappUrl } from "./site-config.js";
+import { Icon } from "./icons.jsx";
+import { HERO_SLIDES } from "./data/site-content.js";
 
 // Components preserve the approved V17 markup, styles and DOM contracts.
 
@@ -20,7 +22,7 @@ export function OfferDialog({ isOwner = false }) {
           id={"offerClose"}
           aria-label={"Close offer"}
         >
-          {"×"}
+          <Icon name={"close"} size={18} />
         </button>
         <div className={"offer-kicker"}>{"SUN HOLIDAYS · PLAN YOUR TRIP"}</div>
         <div className={"offer-discount"}>
@@ -61,9 +63,13 @@ export function Div1({ isOwner = false }) {
   return (
     <div className={"announcement"}>
       <div>
-        <a href={SITE_CONFIG.primaryPhoneHref}>{"☎ " + SITE_CONFIG.primaryPhone}</a>
+        <a href={SITE_CONFIG.primaryPhoneHref}>
+          <Icon name={"phone"} size={14} />
+          <span>{SITE_CONFIG.primaryPhone}</span>
+        </a>
         <a href={SITE_CONFIG.emailHref}>
-          {"✉ " + SITE_CONFIG.email}
+          <Icon name={"mail"} size={14} />
+          <span>{SITE_CONFIG.email}</span>
         </a>
       </div>
       <span>{SITE_CONFIG.tagline}</span>
@@ -97,7 +103,7 @@ export function SiteHeader({ isOwner = false }) {
             aria-controls={"packageMenuItems"}
           >
             {"Packages "}
-            <span aria-hidden={"true"}>{"⌄"}</span>
+            <Icon name={"chevronDown"} size={14} />
           </button>
           <div id={"packageMenuItems"} className={"nav-dropdown"} hidden={true}>
             <a href={"/packages"}>{"All packages"}</a>
@@ -129,7 +135,7 @@ export function SiteHeader({ isOwner = false }) {
         aria-controls={"mobileNav"}
         aria-label={"Open navigation"}
       >
-        {"☰"}
+        <Icon name={"menu"} size={22} />
       </button>
     </header>
   );
@@ -149,6 +155,86 @@ export function MobileNav({ isOwner = false }) {
       <a href={"/diary"}>{"Diary"}</a>
       <a href={"/contact"}>{"Contact"}</a>
     </nav>
+  );
+}
+
+export function HeroBannerSection() {
+  const first = HERO_SLIDES[0];
+  return (
+    <section
+      id={"heroBanner"}
+      className={"hero-banner"}
+      aria-label={"Featured travel highlights"}
+    >
+      <div className={"hero-banner-track"} id={"heroBannerTrack"}>
+        {HERO_SLIDES.map((slide, index) => (
+          <div
+            key={slide.id}
+            className={"hero-banner-slide" + (index === 0 ? " active" : "")}
+            data-banner-index={index}
+            aria-hidden={index === 0 ? "false" : "true"}
+          >
+            {slide.type === "video" ? (
+              <video
+                src={slide.src}
+                poster={slide.poster}
+                muted={true}
+                loop={true}
+                playsInline={true}
+                preload={index === 0 ? "auto" : "metadata"}
+                aria-label={slide.alt}
+              />
+            ) : (
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                loading={index === 0 ? "eager" : "lazy"}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className={"hero-banner-scrim"} aria-hidden={"true"}></div>
+      <div className={"hero-banner-content"} id={"heroBannerContent"}>
+        <span className={"hero-banner-accent"} id={"heroBannerAccent"}>
+          {first.accent}
+        </span>
+        <h2 className={"hero-banner-title"} id={"heroBannerTitle"}>
+          {first.title}
+        </h2>
+        <p className={"hero-banner-subtitle"} id={"heroBannerSubtitle"}>
+          {first.subtitle}
+        </p>
+      </div>
+      <button
+        type={"button"}
+        id={"bannerPrev"}
+        className={"hero-banner-arrow prev"}
+        aria-label={"Previous highlight"}
+      >
+        <Icon name={"chevronLeft"} size={28} />
+      </button>
+      <button
+        type={"button"}
+        id={"bannerNext"}
+        className={"hero-banner-arrow next"}
+        aria-label={"Next highlight"}
+      >
+        <Icon name={"chevronRight"} size={28} />
+      </button>
+      <div className={"hero-banner-dots"} id={"heroBannerDots"}>
+        {HERO_SLIDES.map((slide, index) => (
+          <button
+            key={slide.id}
+            type={"button"}
+            className={index === 0 ? "active" : ""}
+            data-banner-dot={index}
+            aria-label={`Show slide ${index + 1}: ${slide.title}`}
+            aria-pressed={index === 0 ? "true" : "false"}
+          ></button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -209,16 +295,16 @@ export function HomeHeroSection({ isOwner = false }) {
       </div>
       <div className={"carousel-control"}>
         <button id={"slidePrev"} aria-label={"Previous photo"}>
-          {"‹"}
+          <Icon name={"chevronLeft"} size={20} />
         </button>
         <span id={"heroLabel"} aria-live={"polite"}>
           {"Dal Lake, Kashmir"}
         </span>
         <button id={"slideNext"} aria-label={"Next photo"}>
-          {"›"}
+          <Icon name={"chevronRight"} size={20} />
         </button>
         <button id={"slidePause"} aria-label={"Pause carousel"}>
-          {"Ⅱ"}
+          <Icon name={"pause"} size={16} />
         </button>
       </div>
       {"\n"}
@@ -294,7 +380,7 @@ export function CatalogueSection({ isOwner = false }) {
       </div>
       <div className={"catalogue-tools"}>
         <label className={"search-field"}>
-          <span>{"⌕"}</span>
+          <Icon name={"search"} size={17} />
           <input
             id={"packageSearch"}
             type={"search"}
@@ -670,10 +756,10 @@ export function DestinationsSection({ isOwner = false }) {
           </div>
           <div className={"atlas-navigation"}>
             <button id={"atlasPrev"} aria-label={"Previous destination"}>
-              {"‹"}
+              <Icon name={"chevronLeft"} size={22} />
             </button>
             <button id={"atlasNext"} aria-label={"Next destination"}>
-              {"›"}
+              <Icon name={"chevronRight"} size={22} />
             </button>
           </div>
         </div>
@@ -790,7 +876,11 @@ export function ReviewsSection({ isOwner = false }) {
       <div className={"google-review-badge"} id={"googleReview"}>
         <span className={"google-word"}>{"Google reviews"}</span>
         <span className={"stars"} aria-label={"Sample star design"}>
-          {"★★★★★"}
+          <Icon name={"star"} size={19} fill={"currentColor"} strokeWidth={1.8} />
+          <Icon name={"star"} size={19} fill={"currentColor"} strokeWidth={1.8} />
+          <Icon name={"star"} size={19} fill={"currentColor"} strokeWidth={1.8} />
+          <Icon name={"star"} size={19} fill={"currentColor"} strokeWidth={1.8} />
+          <Icon name={"star"} size={19} fill={"currentColor"} strokeWidth={1.8} />
         </span>
         <strong>{"Verified reviews coming soon"}</strong>
         <small>{"Ask our team for recent traveller feedback"}</small>
@@ -872,7 +962,7 @@ export function StoriesSection({ isOwner = false }) {
         </article>
         <article className={"video-card placeholder-video"}>
           <div className={"video-placeholder"}>
-            {"▶"}
+            <Icon name={"play"} size={34} fill={"currentColor"} strokeWidth={1.5} />
             <small>{"Customer video space"}</small>
           </div>
           <div>
@@ -1078,6 +1168,52 @@ export function MobileEnquiry({ isOwner = false }) {
   );
 }
 
+export function OfferFloatingButton() {
+  return (
+    <button
+      type={"button"}
+      id={"offerTrigger"}
+      className={"offer-fab"}
+      aria-haspopup={"dialog"}
+      aria-controls={"offerDialog"}
+      aria-expanded={"false"}
+      aria-label={"Plan your trip"}
+    >
+      <Icon name={"send"} size={18} />
+      <span className={"offer-fab-label"}>{"Plan trip"}</span>
+    </button>
+  );
+}
+
+export function WhatsAppFloatingButton() {
+  return (
+    <a
+      href={whatsappUrl(
+        `Hi ${SITE_CONFIG.name}! I would like to plan a trip.`,
+      )}
+      target={"_blank"}
+      rel={"noopener noreferrer"}
+      className={"wa-fab"}
+      aria-label={"Chat on WhatsApp"}
+      title={"Chat on WhatsApp"}
+    >
+      <svg
+        width={"28"}
+        height={"28"}
+        viewBox={"0 0 24 24"}
+        fill={"currentColor"}
+        aria-hidden={"true"}
+      >
+        <path
+          d={
+            "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"
+          }
+        />
+      </svg>
+    </a>
+  );
+}
+
 export default function PublicApp({ isOwner = false, activate = false }) {
   useEffect(() => {
     if (activate)
@@ -1092,6 +1228,7 @@ export default function PublicApp({ isOwner = false, activate = false }) {
       <SiteHeader isOwner={isOwner} />
       <MobileNav isOwner={isOwner} />
       <main>
+        <HeroBannerSection />
         <HomeHeroSection isOwner={isOwner} />
         <CategoryIntroSection isOwner={isOwner} />
         <CatalogueSection isOwner={isOwner} />
@@ -1109,6 +1246,8 @@ export default function PublicApp({ isOwner = false, activate = false }) {
       </main>
       <SiteFooter isOwner={isOwner} />
       <MobileEnquiry isOwner={isOwner} />
+      <WhatsAppFloatingButton />
+      <OfferFloatingButton />
     </>
   );
 }

@@ -13,6 +13,7 @@ data/
 public/index.html
 public/app.js
 public/style.css
+public/theme.css
 public/robots.txt
 
 server/assets.generated.js

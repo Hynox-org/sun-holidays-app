@@ -1,6 +1,7 @@
 import { SITE_CONFIG, whatsappUrl } from '../src/site-config.js';
 import { TOURS } from '../src/data/tours.js';
-import { GOOGLE_REVIEW, REELS, getInstagramEmbedUrl } from '../src/data/site-content.js';
+import { GOOGLE_REVIEW, HERO_SLIDES, REELS, getInstagramEmbedUrl } from '../src/data/site-content.js';
+import { iconSvg, starsHtml } from '../src/icons.jsx';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let tours=TOURS.slice(),current='';
 const regions=['Jammu & Kashmir','Himachal Pradesh','Kerala','Goa','Tamil Nadu','Karnataka'];
 const media={'kashmir-4n5d':'kashmir','manali-4n5d':'manali','vagamon-4n5d':'vagamon','goa-4n5d':'goa','ooty-2n3d':'ooty','mysore-2n3d':'karnataka','kerala-3n4d':'kerala','college':'ooty','industrial':'karnataka','school':'vagamon','corporate':'goa','leisure':'kerala','ticketing':'manali'};
@@ -14,31 +15,59 @@ function card(t){const key=media[t.id]||regional[t.region]||'kerala',sample=t.sa
 
 function renderReelMedia(v){
  const embed=v.instagramUrl?getInstagramEmbedUrl(v.instagramUrl):'';
- if(embed&&v.display==='embed'){
+ if(embed){
   return '<div class="reel-embed"><iframe src="'+esc(embed)+'" title="'+esc(v.title)+'" loading="lazy" allowtransparency="true" allow="encrypted-media" scrolling="no"></iframe></div>';
- }
- if(v.instagramUrl){
-  return '<a class="reel-cover" href="'+esc(v.instagramUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Watch '+esc(v.title)+' on Instagram"'+(v.poster?' style="--photo:url(\''+esc(v.poster)+'\')"':'')+'><span class="reel-play" aria-hidden="true">▶</span><span class="reel-badge">Watch on Instagram ↗</span></a>';
  }
  if(v.videoUrl){
   return '<video controls playsinline preload="none" '+(v.poster?'poster="'+esc(v.poster)+'" ':'')+'aria-label="'+esc(v.title)+'"><source src="'+esc(v.videoUrl)+'" type="video/mp4"></video>';
  }
- return '<div class="video-placeholder">▶<small>Customer reel space</small></div>';
+ return '<div class="video-placeholder">'+iconSvg('play',{size:34,fill:'currentColor',strokeWidth:1.5})+'<small>Customer reel space</small></div>';
 }
 function loadContent(){
  const visibleReels=REELS.filter(v=>v.visible!==false);
  const grid=$('#videoGrid');
  if(grid){
-  grid.innerHTML=visibleReels.map(v=>'<article class="video-card '+(!v.instagramUrl&&!v.videoUrl?'placeholder-video':'')+'">'+renderReelMedia(v)+'<div><span class="demo-label">'+esc(v.sample?v.label:(v.instagramUrl?'Instagram Reel':'Customer trip video'))+'</span><h3>'+esc(v.title)+'</h3><p>'+esc(v.description)+'</p></div></article>').join('')||'<p>Customer travel reels will appear here.</p>';
+  grid.innerHTML=visibleReels.map(v=>{
+   const isInsta=Boolean(v.instagramUrl&&getInstagramEmbedUrl(v.instagramUrl));
+   return '<article class="video-card '+(isInsta?'reel-frame ':'')+(!v.instagramUrl&&!v.videoUrl?'placeholder-video':'')+'">'+renderReelMedia(v)+'<div class="reel-meta"><h3>'+esc(v.title)+'</h3><p>'+esc(v.description)+'</p></div></article>';
+  }).join('')||'<p>Customer travel reels will appear here.</p>';
  }
  if(GOOGLE_REVIEW&&!GOOGLE_REVIEW.sample&&GOOGLE_REVIEW.url){
   const r=GOOGLE_REVIEW,$g=$('#googleReview');
-  if($g)$g.innerHTML='<span class="google-word">Google reviews</span><span class="stars" aria-label="'+esc(r.rating)+' out of five stars">'+'★'.repeat(Math.floor(r.rating))+'☆'.repeat(5-Math.floor(r.rating))+'</span><strong>'+esc(r.rating.toFixed(1))+' / 5 · '+esc(r.count)+' reviews</strong><a class="button outline" target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">Read Google reviews</a><small>Verified Google rating</small>';
+  if($g)$g.innerHTML='<span class="google-word">Google reviews</span><span class="stars" aria-label="'+esc(r.rating)+' out of five stars">'+starsHtml(r.rating,19)+'</span><strong>'+esc(r.rating.toFixed(1))+' / 5 · '+esc(r.count)+' reviews</strong><a class="button outline" target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">Read Google reviews</a><small>Verified Google rating</small>';
  }
 }
 loadContent();
 
-const offer=$('#offerDialog');if(offer){let seen=false;try{seen=sessionStorage.getItem('sunOfferSeenV1')==='seen'}catch{}function dismiss(){if(offer.open)offer.close();else offer.removeAttribute('open');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}$('#offerClose').onclick=dismiss;$('#offerSkip').onclick=dismiss;$('#offerAction').onclick=dismiss;offer.addEventListener('cancel',()=>{try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}});offer.addEventListener('click',e=>{if(e.target===offer){const rect=offer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()}});if(!seen&&location.pathname==='/')setTimeout(()=>{if(!offer.open){try{offer.showModal()}catch{offer.setAttribute('open','')}try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}},450)}
+(function setupReelAutoScroll(){
+ const grid=$('#videoGrid');
+ if(!grid||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ let pausedByUser=false;
+ const pause=()=>{pausedByUser=true};
+ const resume=()=>{pausedByUser=false};
+ grid.addEventListener('mouseenter',pause);
+ grid.addEventListener('mouseleave',resume);
+ grid.addEventListener('touchstart',pause,{passive:true});
+ grid.addEventListener('touchend',resume,{passive:true});
+ grid.addEventListener('pointerdown',pause);
+ grid.addEventListener('pointerup',resume);
+ grid.addEventListener('focusin',pause);
+ grid.addEventListener('focusout',resume);
+ setInterval(()=>{
+  if(pausedByUser||document.hidden)return;
+  const maxScroll=grid.scrollWidth-grid.clientWidth;
+  if(maxScroll<=8)return;
+  const first=grid.querySelector('.video-card');
+  const step=first?first.getBoundingClientRect().width+20:320;
+  if(grid.scrollLeft>=maxScroll-12){
+   grid.scrollTo({left:0,behavior:'smooth'});
+  }else{
+   grid.scrollTo({left:Math.min(maxScroll,grid.scrollLeft+step),behavior:'smooth'});
+  }
+ },3500);
+})();
+
+const offer=$('#offerDialog'),offerTrigger=$('#offerTrigger');if(offer){let seen=false,offerTimer;const isMobile=()=>window.innerWidth<=580;try{seen=sessionStorage.getItem('sunOfferSeenV1')==='seen'}catch{}function openOffer(){clearTimeout(offerTimer);if(isMobile())return;if(!offer.open){try{offer.showModal()}catch{offer.setAttribute('open','')}if(offerTrigger)offerTrigger.setAttribute('aria-expanded','true');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}}function dismiss(){clearTimeout(offerTimer);try{if(offer.open&&typeof offer.close==='function')offer.close();else offer.removeAttribute('open')}catch{offer.removeAttribute('open')}if(offerTrigger)offerTrigger.setAttribute('aria-expanded','false');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}$('#offerClose').onclick=dismiss;$('#offerSkip').onclick=dismiss;$('#offerAction').onclick=dismiss;if(offerTrigger)offerTrigger.onclick=openOffer;offer.addEventListener('cancel',()=>{clearTimeout(offerTimer);if(offerTrigger)offerTrigger.setAttribute('aria-expanded','false');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}});offer.addEventListener('click',e=>{if(e.target===offer){const rect=offer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()}});if(!seen&&location.pathname==='/'&&!isMobile())offerTimer=setTimeout(openOffer,450)}
 
 let motionObserver;
 function observeReveals(){if(typeof IntersectionObserver==='undefined'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(!motionObserver)motionObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('in-view');motionObserver.unobserve(entry.target)}},{threshold:.05,rootMargin:'0px 0px 40px 0px'});const nodes=document.querySelectorAll('.reveal,.section-head,.tour,.photo-regions .region,.review,.video-card,.google-review-badge');nodes.forEach((el,index)=>{if(el.classList.contains('motion-ready'))return;el.style.setProperty('--motion-delay',((index%3)*65)+'ms');el.classList.add('motion-ready');motionObserver.observe(el)});}
@@ -52,9 +81,9 @@ const route=location.pathname.replace(/\/$/,'')||'/',params=new URLSearchParams(
 let category=validCategory(params.get('category')||'all'),region=params.get('region')||'',search=params.get('q')||'';
 const visibleTours=()=>tours.filter(t=>t.visible&&!t.archived);
 const photoKey=t=>media[t.id]||regional[t.region]||'kerala';
-const sectionIDs=['homeHero','categoryIntro','catalogue','packageDetail','blogs','education','packages','about','destinations','why','reviews','stories','enquiry'];
+const sectionIDs=['heroBanner','homeHero','categoryIntro','catalogue','packageDetail','blogs','education','packages','about','destinations','why','reviews','stories','enquiry'];
 const visibleSections={
- '/':['homeHero','categoryIntro','about','destinations','why','reviews','stories','enquiry'],
+ '/':['heroBanner','homeHero','categoryIntro','about','destinations','why','reviews','stories','enquiry'],
  '/about':['about','why','enquiry'],
  '/packages':['catalogue'],
  '/services':['education','why','enquiry'],
@@ -88,7 +117,7 @@ function renderCatalogue(){
  const {list,filtered}=filterCatalogue();
  $('#catalogueTitle').textContent=region?region:categoryNames[category];
  $('#catalogueSubtitle').textContent=region?'Explore the available trips and view the details.':category==='domestic'&&!filtered?'Select a destination to see its packages.':'Explore available itineraries and travel services.';
- $('#catalogueCrumb').innerHTML='<a href="/packages">All packages</a>'+(category!=='all'?' <span>›</span> <a href="'+esc(makeCatalogueUrl(category))+'">'+esc(categoryNames[category])+'</a>':'')+(region?' <span>›</span> <strong>'+esc(region)+'</strong>':'')+' <span class="result-count">'+list.length+' '+(list.length===1?'result':'results')+'</span>';
+ $('#catalogueCrumb').innerHTML='<a href="/packages">All packages</a>'+(category!=='all'?' <span class="crumb-sep">'+iconSvg('chevronRight',{size:14})+'</span> <a href="'+esc(makeCatalogueUrl(category))+'">'+esc(categoryNames[category])+'</a>':'')+(region?' <span class="crumb-sep">'+iconSvg('chevronRight',{size:14})+'</span> <strong>'+esc(region)+'</strong>':'')+' <span class="result-count">'+list.length+' '+(list.length===1?'result':'results')+'</span>';
  const grid=$('#catalogueGrid');
  if(!list.length){grid.innerHTML='<div class="empty"><h3>No matching packages</h3><p>Try another search or ask our travel team for a personalised itinerary.</p><a class="button primary" href="/contact">Plan a custom trip</a></div>';return}
  if(category==='domestic'&&!region&&!filtered){const groups=new Map();for(const t of list){if(!groups.has(t.region))groups.set(t.region,[]);groups.get(t.region).push(t)}grid.classList.add('destination-mode');grid.innerHTML=[...groups].map(([name,items])=>destTile(name,items)).join('')}
@@ -98,7 +127,7 @@ function renderCatalogue(){
 function renderDetail(){const id=decodeURIComponent(route.split('/').pop());const t=visibleTours().find(x=>x.id===id),el=$('#detailBody');if(!t){el.innerHTML='<div class="page-title"><h1>Package unavailable</h1><p>Ask about a customised trip or browse our listed packages.</p><a class="button primary" href="/packages">Browse packages</a></div>';return}
  document.title=t.name+' | Sun Holidays';
  const key=photoKey(t),sample=t.sample??/-[0-9]n[0-9]d$/.test(t.id),highlights=(t.highlights||'').split('\n').filter(Boolean);
- el.innerHTML='<div class="breadcrumbs"><a href="/packages">Packages</a> <span>›</span> <a href="'+esc(makeCatalogueUrl(categoryOf(t)))+'">'+esc(categoryNames[categoryOf(t)])+'</a> <span>›</span> <strong>'+esc(t.name)+'</strong></div><div class="detail-layout"><div class="detail-photo" style="--photo:url(\'/media/'+key+'.webp\')"><span>'+esc(photoLabels[key])+' · Destination image</span></div><div class="detail-content"><span class="eyebrow">'+esc(sample?'SUGGESTED ITINERARY':t.type)+'</span><h1>'+esc(t.name)+'</h1><p>'+esc(t.description)+'</p><div class="detail-facts"><div><span>Destination</span><strong>'+esc(t.region||'Custom')+'</strong></div><div><span>Duration</span><strong>'+esc(t.duration||'Flexible')+'</strong></div><div><span>Travel dates</span><strong>'+esc(dateText(t))+'</strong></div></div><div class="detail-price">'+esc(t.price||'Price on request')+'</div><a class="button primary enquire" href="'+esc(packageWhatsAppLink(t))+'" target="_blank" rel="noopener noreferrer">Enquire now on WhatsApp</a><small>Confirm inclusions, dates and availability before booking.</small></div></div><div class="detail-itinerary"><h2>'+ (sample?'Suggested itinerary':'Trip highlights') +'</h2>'+(highlights.length?'<ol>'+highlights.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>':'<p>Discuss a personalised plan with the travel team.</p>')+'<p>Accommodation, transport, meals, activities and other inclusions are subject to agreement with Sun Holidays.</p><a class="button outline" href="'+esc(packageWhatsAppLink(t))+'" target="_blank" rel="noopener noreferrer">Request full details</a></div>';
+ el.innerHTML='<div class="breadcrumbs"><a href="/packages">Packages</a> <span class="crumb-sep">'+iconSvg('chevronRight',{size:14})+'</span> <a href="'+esc(makeCatalogueUrl(categoryOf(t)))+'">'+esc(categoryNames[categoryOf(t)])+'</a> <span class="crumb-sep">'+iconSvg('chevronRight',{size:14})+'</span> <strong>'+esc(t.name)+'</strong></div><div class="detail-layout"><div class="detail-photo" style="--photo:url(\'/media/'+key+'.webp\')"><span>'+esc(photoLabels[key])+' · Destination image</span></div><div class="detail-content"><span class="eyebrow">'+esc(sample?'SUGGESTED ITINERARY':t.type)+'</span><h1>'+esc(t.name)+'</h1><p>'+esc(t.description)+'</p><div class="detail-facts"><div><span>Destination</span><strong>'+esc(t.region||'Custom')+'</strong></div><div><span>Duration</span><strong>'+esc(t.duration||'Flexible')+'</strong></div><div><span>Travel dates</span><strong>'+esc(dateText(t))+'</strong></div></div><div class="detail-price">'+esc(t.price||'Price on request')+'</div><a class="button primary enquire" href="'+esc(packageWhatsAppLink(t))+'" target="_blank" rel="noopener noreferrer">Enquire now on WhatsApp</a><small>Confirm inclusions, dates and availability before booking.</small></div></div><div class="detail-itinerary"><h2>'+ (sample?'Suggested itinerary':'Trip highlights') +'</h2>'+(highlights.length?'<ol>'+highlights.map(h=>'<li>'+esc(h)+'</li>').join('')+'</ol>':'<p>Discuss a personalised plan with the travel team.</p>')+'<p>Accommodation, transport, meals, activities and other inclusions are subject to agreement with Sun Holidays.</p><a class="button outline" href="'+esc(packageWhatsAppLink(t))+'" target="_blank" rel="noopener noreferrer">Request full details</a></div>';
 }
 function render(){
  const visible=visibleTours(),holiday=visible.filter(t=>categoryOf(t)==='domestic');
@@ -116,7 +145,58 @@ const carousel=$('#carouselStage');let slide=0,timer,paused=matchMedia('(prefers
 carousel.innerHTML=slides.map(([k,label],i)=>'<button type="button" class="carousel-photo" data-index="'+i+'" aria-label="Show '+esc(label)+'" style="--photo:url(\'/media/'+k+'.webp\')"><span>'+esc(label)+'</span></button>').join('');
 function showSlide(i){slide=(i+slides.length)%slides.length;$('#heroLabel').textContent=slides[slide][1];carousel.querySelectorAll('.carousel-photo').forEach((el,n)=>{let rel=(n-slide+slides.length)%slides.length;if(rel>3)rel-=slides.length;el.dataset.offset=String(rel);el.setAttribute('aria-pressed',String(!rel))})}
 function cycle(){clearInterval(timer);if(!paused&&route==='/')timer=setInterval(()=>showSlide(slide+1),4300)}
-$('#slidePrev').onclick=()=>{showSlide(slide-1);cycle()};$('#slideNext').onclick=()=>{showSlide(slide+1);cycle()};$('#slidePause').onclick=()=>{paused=!paused;$('#slidePause').textContent=paused?'▶':'Ⅱ';$('#slidePause').setAttribute('aria-label',paused?'Play carousel':'Pause carousel');cycle()};carousel.addEventListener('click',e=>{const b=e.target.closest('[data-index]');if(b){showSlide(Number(b.dataset.index));cycle()}});showSlide(0);cycle();
+$('#slidePrev').onclick=()=>{showSlide(slide-1);cycle()};$('#slideNext').onclick=()=>{showSlide(slide+1);cycle()};$('#slidePause').onclick=()=>{paused=!paused;$('#slidePause').innerHTML=paused?iconSvg('play',{size:16,fill:'currentColor',strokeWidth:1.5}):iconSvg('pause',{size:16});$('#slidePause').setAttribute('aria-label',paused?'Play carousel':'Pause carousel');cycle()};if(paused)$('#slidePause').innerHTML=iconSvg('play',{size:16,fill:'currentColor',strokeWidth:1.5});carousel.addEventListener('click',e=>{const b=e.target.closest('[data-index]');if(b){showSlide(Number(b.dataset.index));cycle()}});showSlide(0);cycle();
+
+(function setupHeroBanner(){
+ const banner=$('#heroBanner');
+ if(!banner||!HERO_SLIDES.length)return;
+ const slideEls=[...banner.querySelectorAll('.hero-banner-slide')];
+ const dotEls=[...banner.querySelectorAll('[data-banner-dot]')];
+ const accentEl=$('#heroBannerAccent'),titleEl=$('#heroBannerTitle'),subEl=$('#heroBannerSubtitle');
+ const contentEl=$('#heroBannerContent');
+ let idx=0,bannerTimer,bannerPaused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function syncVideos(){
+  slideEls.forEach((el,i)=>{
+   const vid=el.querySelector('video');
+   if(!vid)return;
+   if(i===idx&&route==='/'){try{const p=vid.play();if(p&&p.catch)p.catch(()=>{})}catch{}}
+   else{try{vid.pause()}catch{}}
+  });
+ }
+ function showBanner(next){
+  idx=(next+HERO_SLIDES.length)%HERO_SLIDES.length;
+  const s=HERO_SLIDES[idx];
+  slideEls.forEach((el,i)=>{
+   const active=i===idx;
+   el.classList.toggle('active',active);
+   el.setAttribute('aria-hidden',active?'false':'true');
+  });
+  dotEls.forEach((el,i)=>{
+   const active=i===idx;
+   el.classList.toggle('active',active);
+   el.setAttribute('aria-pressed',active?'true':'false');
+  });
+  if(accentEl)accentEl.textContent=s.accent;
+  if(titleEl)titleEl.textContent=s.title;
+  if(subEl)subEl.textContent=s.subtitle;
+  if(contentEl){contentEl.classList.remove('banner-text-in');void contentEl.offsetWidth;contentEl.classList.add('banner-text-in')}
+  syncVideos();
+ }
+ function restartBanner(){
+  clearInterval(bannerTimer);
+  if(!bannerPaused&&route==='/'&&HERO_SLIDES.length>1){
+   bannerTimer=setInterval(()=>showBanner(idx+1),5500);
+  }
+ }
+ const prev=$('#bannerPrev'),next=$('#bannerNext');
+ if(prev)prev.onclick=()=>{showBanner(idx-1);restartBanner()};
+ if(next)next.onclick=()=>{showBanner(idx+1);restartBanner()};
+ dotEls.forEach(d=>{d.onclick=()=>{showBanner(Number(d.dataset.bannerDot));restartBanner()}});
+ banner.addEventListener('mouseenter',()=>clearInterval(bannerTimer));
+ banner.addEventListener('mouseleave',restartBanner);
+ showBanner(0);
+ restartBanner();
+})();
 $('#enquiryForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const message=['Hi Sun Holidays, I’d like to enquire about a trip.','Name: '+d.name,'Travel type: '+d.type,'Destination: '+d.region,d.date?'Preferred date: '+d.date:'',d.size?'Group size: '+d.size:'',d.phone?'Phone: '+d.phone:'',d.details?'Details: '+d.details:''].filter(Boolean).join('\n');$('#enquiryMessage').value=message;$('#enquiryPreview').hidden=false;updateLink();$('#enquiryPreview').scrollIntoView({behavior:'smooth',block:'nearest'})};
 function updateLink(){$('#waLink').href=whatsappUrl($('#enquiryMessage').value)}
 $('#enquiryMessage').oninput=updateLink;
@@ -131,7 +211,7 @@ const atlasPlaces=[
 let atlasIndex=0;
 function renderAtlas(){
  const list=$('#atlasList');if(!list)return;
- list.innerHTML=atlasPlaces.map(([region,name,key],i)=>'<button type="button" class="atlas-pick" data-atlas="'+i+'" aria-pressed="'+String(i===atlasIndex)+'"><img src="/media/'+key+'.webp" alt="" loading="lazy"><span><strong>'+esc(name)+'</strong><small>'+visibleTours().filter(t=>categoryOf(t)==='domestic'&&t.region===region).length+' listed trip option(s)</small></span><span class="atlas-chevron" aria-hidden="true">›</span></button>').join('');
+ list.innerHTML=atlasPlaces.map(([region,name,key],i)=>'<button type="button" class="atlas-pick" data-atlas="'+i+'" aria-pressed="'+String(i===atlasIndex)+'"><img src="/media/'+key+'.webp" alt="" loading="lazy"><span><strong>'+esc(name)+'</strong><small>'+visibleTours().filter(t=>categoryOf(t)==='domestic'&&t.region===region).length+' listed trip option(s)</small></span><span class="atlas-chevron" aria-hidden="true">'+iconSvg('chevronRight',{size:20})+'</span></button>').join('');
  list.querySelectorAll('button').forEach(b=>b.onclick=()=>selectAtlas(Number(b.dataset.atlas)));selectAtlas(atlasIndex);
 }
 function selectAtlas(i){atlasIndex=(i+atlasPlaces.length)%atlasPlaces.length;const [region,name,key,tag,description]=atlasPlaces[atlasIndex],photo=$('#atlasPhoto');photo.style.setProperty('--photo',"url('/media/"+key+".webp')");photo.classList.remove('atlas-enter');void photo.offsetWidth;photo.classList.add('atlas-enter');$('#atlasTag').textContent=tag.toUpperCase();$('#atlasName').textContent=name;$('#atlasDescription').textContent=description;$('#atlasLink').href=makeCatalogueUrl('domestic',region);const count=visibleTours().filter(t=>categoryOf(t)==='domestic'&&t.region===region).length;$('#atlasCount').textContent=count+' '+(count===1?'listed trip':'listed trips');document.querySelectorAll('[data-atlas]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.atlas)===atlasIndex)))}

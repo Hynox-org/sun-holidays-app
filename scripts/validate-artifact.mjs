@@ -22,10 +22,16 @@ assert.match(robots, /Allow: \//);
 for (const file of [
   "public/app.js",
   "public/style.css",
+  "public/theme.css",
   "public/media/sun-holidays-logo.png",
   "public/media/kashmir.webp",
 ]) {
   await access(resolve(projectRoot, file));
 }
 
-console.log("Validated static frontend output in public/ and vercel.json");
+const themeCss = await readFile(resolve(projectRoot, "public/theme.css"), "utf8");
+assert.match(indexHtml, /href="\/theme\.css"/);
+assert.match(themeCss, /--theme-primary:/);
+assert.match(themeCss, /--theme-font-heading:/);
+
+console.log("Validated static frontend output in public/, theme.css, and vercel.json");
