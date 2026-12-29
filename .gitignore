@@ -3,7 +3,7 @@ site.tar.gz
 
 node_modules/
 build-ui/
-data/
+/data/
 .vercel/
 .env*
 !.env.example
