@@ -42,29 +42,55 @@ loadContent();
 (function setupReelAutoScroll(){
  const grid=$('#videoGrid');
  if(!grid||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- let pausedByUser=false;
- const pause=()=>{pausedByUser=true};
- const resume=()=>{pausedByUser=false};
- grid.addEventListener('mouseenter',pause);
- grid.addEventListener('mouseleave',resume);
- grid.addEventListener('touchstart',pause,{passive:true});
- grid.addEventListener('touchend',resume,{passive:true});
- grid.addEventListener('pointerdown',pause);
- grid.addEventListener('pointerup',resume);
- grid.addEventListener('focusin',pause);
- grid.addEventListener('focusout',resume);
+ let hovering=false,touching=false,reelEngaged=false,cooldownUntil=0,autoScrolling=false,autoTimer;
+ const isReelIframe=el=>Boolean(el&&el.tagName==='IFRAME'&&grid.contains(el));
+ const holdFor=ms=>{cooldownUntil=Math.max(cooldownUntil,Date.now()+ms)};
+
+ // Hover & touch pauses
+ grid.addEventListener('mouseenter',()=>{hovering=true});
+ grid.addEventListener('mouseleave',()=>{hovering=false;holdFor(4000)});
+ grid.addEventListener('touchstart',()=>{touching=true;holdFor(6000)},{passive:true});
+ grid.addEventListener('touchend',()=>{touching=false;holdFor(6000)},{passive:true});
+ grid.addEventListener('pointerdown',()=>{holdFor(6000)});
+
+ // Pause permanently when a user clicks inside any Instagram reel iframe to play it
+ // (clicks inside cross-origin iframes don't bubble, so we detect via window blur + activeElement)
+ window.addEventListener('blur',()=>{
+  setTimeout(()=>{
+   if(isReelIframe(document.activeElement))reelEngaged=true;
+  },0);
+ });
+ // Clicking anywhere outside #videoGrid resumes auto-scroll after a short cooldown
+ document.addEventListener('pointerdown',e=>{
+  if(reelEngaged&&!grid.contains(e.target)){
+   reelEngaged=false;
+   holdFor(4000);
+  }
+ });
+ grid.addEventListener('focusin',()=>{
+  if(isReelIframe(document.activeElement))reelEngaged=true;
+ });
+ // Manual scroll pauses auto-scroll briefly
+ grid.addEventListener('scroll',()=>{
+  if(!autoScrolling)holdFor(5000);
+ },{passive:true});
+
  setInterval(()=>{
-  if(pausedByUser||document.hidden)return;
+  if(document.hidden||hovering||touching||reelEngaged||isReelIframe(document.activeElement))return;
+  if(Date.now()<cooldownUntil)return;
   const maxScroll=grid.scrollWidth-grid.clientWidth;
   if(maxScroll<=8)return;
   const first=grid.querySelector('.video-card');
   const step=first?first.getBoundingClientRect().width+20:320;
+  autoScrolling=true;
+  clearTimeout(autoTimer);
+  autoTimer=setTimeout(()=>{autoScrolling=false},900);
   if(grid.scrollLeft>=maxScroll-12){
    grid.scrollTo({left:0,behavior:'smooth'});
   }else{
    grid.scrollTo({left:Math.min(maxScroll,grid.scrollLeft+step),behavior:'smooth'});
   }
- },3500);
+ },4500);
 })();
 
 const offer=$('#offerDialog'),offerTrigger=$('#offerTrigger');if(offer){let seen=false,offerTimer;const isMobile=()=>window.innerWidth<=580;try{seen=sessionStorage.getItem('sunOfferSeenV1')==='seen'}catch{}function openOffer(){clearTimeout(offerTimer);if(isMobile())return;if(!offer.open){try{offer.showModal()}catch{offer.setAttribute('open','')}if(offerTrigger)offerTrigger.setAttribute('aria-expanded','true');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}}function dismiss(){clearTimeout(offerTimer);try{if(offer.open&&typeof offer.close==='function')offer.close();else offer.removeAttribute('open')}catch{offer.removeAttribute('open')}if(offerTrigger)offerTrigger.setAttribute('aria-expanded','false');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}}$('#offerClose').onclick=dismiss;$('#offerSkip').onclick=dismiss;$('#offerAction').onclick=dismiss;if(offerTrigger)offerTrigger.onclick=openOffer;offer.addEventListener('cancel',()=>{clearTimeout(offerTimer);if(offerTrigger)offerTrigger.setAttribute('aria-expanded','false');try{sessionStorage.setItem('sunOfferSeenV1','seen')}catch{}});offer.addEventListener('click',e=>{if(e.target===offer){const rect=offer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dismiss()}});if(!seen&&location.pathname==='/'&&!isMobile())offerTimer=setTimeout(openOffer,450)}
